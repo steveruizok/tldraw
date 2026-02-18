@@ -271,9 +271,13 @@ export class NoteShapeUtil extends ShapeUtil<TLNoteShape> {
 
 		const isDarkMode = useValue('dark mode', () => this.editor.user.getIsDarkMode(), [this.editor])
 
-		// Shadows are hidden when zoomed out far enough or in dark mode
-		let hideShadows = useEfficientZoomThreshold(scale * 0.25)
+		// Shadows are hidden when zoomed out far enough or in dark mode.
+		// We use a fixed threshold (not scaled) so that the hide point is consistent
+		// regardless of the note's scale prop (fixes shadow rendering at low zoom with dynamic size).
+		let hideShadows = useEfficientZoomThreshold(0.25)
 		if (isDarkMode) hideShadows = true
+
+		const zoom = useValue('zoom', () => this.editor.getEfficientZoomLevel(), [this.editor])
 
 		const isSelected = shape.id === this.editor.getOnlySelectedShapeId()
 
@@ -294,7 +298,7 @@ export class NoteShapeUtil extends ShapeUtil<TLNoteShape> {
 								? `${2 * scale}px solid rgb(20, 20, 20)`
 								: `${2 * scale}px solid rgb(144, 144, 144)`
 							: 'none',
-						boxShadow: hideShadows ? 'none' : getNoteShadow(shape.id, rotation, scale),
+						boxShadow: hideShadows ? 'none' : getNoteShadow(shape.id, rotation, scale, zoom),
 					}}
 				>
 					{(isSelected || isReadyForEditing || !isEmpty) && (
@@ -559,17 +563,20 @@ function getNoteHeight(shape: TLNoteShape) {
 	return (NOTE_SIZE + shape.props.growY) * shape.props.scale
 }
 
-function getNoteShadow(id: string, rotation: number, scale: number) {
+function getNoteShadow(id: string, rotation: number, scale: number, zoom: number) {
 	const random = rng(id) // seeded based on id
 	const lift = Math.abs(random()) + 0.5 // 0 to 1.5
 	const oy = Math.cos(rotation)
-	const a = 5 * scale
-	const b = 4 * scale
-	const c = 6 * scale
-	const d = 7 * scale
+	// Divide by zoom so shadow pixel values are in screen-space, keeping the shadow
+	// visually consistent at any zoom level regardless of the note's scale prop.
+	const s = scale / zoom
+	const a = 5 * s
+	const b = 4 * s
+	const c = 6 * s
+	const d = 7 * s
 	return `0px ${a - lift}px ${a}px -${a}px rgba(15, 23, 31, .6),
 	0px ${(b + lift * d) * Math.max(0, oy)}px ${c + lift * d}px -${b + lift * c}px rgba(15, 23, 31, ${(0.3 + lift * 0.1).toFixed(2)}), 
-	0px ${48 * scale}px ${10 * scale}px -${10 * scale}px inset rgba(15, 23, 44, ${((0.022 + random() * 0.005) * ((1 + oy) / 2)).toFixed(2)})`
+	0px ${48 * s}px ${10 * s}px -${10 * s}px inset rgba(15, 23, 44, ${((0.022 + random() * 0.005) * ((1 + oy) / 2)).toFixed(2)})`
 }
 
 function getBoundsForSVG(shape: TLNoteShape) {
