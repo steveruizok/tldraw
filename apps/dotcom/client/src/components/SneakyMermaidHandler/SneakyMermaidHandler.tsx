@@ -1,8 +1,11 @@
 import type { ParseResult } from 'mermaid'
 import mermaid from 'mermaid'
+import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.d.ts'
+import type { FlowEdge, FlowVertex } from 'mermaid/dist/diagrams/flowchart/types.js'
 import { useEffect } from 'react'
 import { useEditor, useToasts } from 'tldraw'
 import { defineMessages, useMsg } from '../../tla/utils/i18n'
+import { createMermaidFlowchart } from './utils/flowchart'
 
 const messages = defineMessages({
 	unsupportedTitle: { defaultMessage: 'Unsupported Mermaid diagram' },
@@ -21,9 +24,17 @@ export function SneakyMermaidHandler() {
 				const parseResult = (await mermaid.parse(content.text, {
 					suppressErrors: true,
 				})) as ParseResult
-				await mermaid.mermaidAPI.getDiagramFromText(content.text)
+				const diagramResult = await mermaid.mermaidAPI.getDiagramFromText(content.text)
 
 				switch (parseResult.diagramType) {
+					case 'flowchart-v2': {
+						const db = diagramResult.db as FlowDB
+						const vertices = db.getVertices() as Map<string, FlowVertex>
+						const edges = db.getEdges() as FlowEdge[]
+						const direction = db.getDirection()
+						createMermaidFlowchart(editor, vertices, edges, direction)
+						break
+					}
 					default:
 						addToast({
 							id: 'unsupported-mermaid-diagram',
