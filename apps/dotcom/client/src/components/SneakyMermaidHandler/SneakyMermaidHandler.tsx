@@ -2,11 +2,13 @@ import type { ParseResult } from 'mermaid'
 import mermaid from 'mermaid'
 import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.d.ts'
 import type { FlowEdge, FlowVertex } from 'mermaid/dist/diagrams/flowchart/types.js'
+import type { SequenceDB } from 'mermaid/dist/diagrams/sequence/sequenceDb.d.ts'
 import type { StateDB } from 'mermaid/dist/diagrams/state/stateDb.d.ts'
 import { useEffect } from 'react'
 import { useEditor, useToasts } from 'tldraw'
 import { defineMessages, useMsg } from '../../tla/utils/i18n'
 import { createMermaidFlowchart } from './utils/flowchart'
+import { createMermaidSequenceDiagram } from './utils/sequenceDiagram'
 import { createMermaidStateDiagram } from './utils/stateDiagram'
 
 const messages = defineMessages({
@@ -35,6 +37,14 @@ export function SneakyMermaidHandler() {
 						const edges = db.getEdges() as FlowEdge[]
 						const direction = db.getDirection()
 						createMermaidFlowchart(editor, vertices, edges, direction)
+						break
+					}
+					case 'sequence': {
+						const db = diagramResult.db as SequenceDB
+						const actors = db.getActors()
+						const actorKeys = db.getActorKeys()
+						const msgs = db.getMessages()
+						createMermaidSequenceDiagram(editor, actors, actorKeys, msgs)
 						break
 					}
 					case 'state':
